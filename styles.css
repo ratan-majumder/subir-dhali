@@ -1,0 +1,141 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import "./styles.css";
+
+const navItems = [
+  { label: "Home", id: "home" },
+  { label: "Experience", id: "experience" },
+  { label: "About", id: "about" },
+  { label: "Services", id: "services" },
+  { label: "Training", id: "programs" },
+  { label: "Shop", id: "shop" },
+  { label: "Contact", id: "contact" },
+];
+
+const products = [
+  { id: 1, title: "Scalp Health Guide", price: 18, tag: "Digital", image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=900&auto=format&fit=crop" },
+  { id: 2, title: "Botanical Hair Oil", price: 42, tag: "Hair Care", image: "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=900&auto=format&fit=crop" },
+  { id: 3, title: "Growth Support Capsules", price: 35, tag: "Wellness", image: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?q=80&w=900&auto=format&fit=crop" },
+  { id: 4, title: "Skin & Scalp Tea Blend", price: 29, tag: "Herbal", image: "https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?q=80&w=900&auto=format&fit=crop" },
+  { id: 5, title: "Collagen Peptides Powder", price: 48, tag: "Skin", image: "https://images.unsplash.com/photo-1622484212850-eb596d769edc?q=80&w=900&auto=format&fit=crop" },
+  { id: 6, title: "Biotin Gummies", price: 25, tag: "Vitamin", image: "https://images.unsplash.com/photo-1583912267550-d44c0e4364ca?q=80&w=900&auto=format&fit=crop" },
+];
+
+const services = [
+  { title: "Hair & Scalp Analysis", text: "Microscope-based scalp check, shedding pattern review, and root-cause plan.", icon: "🔬", price: "$95", badge: "Most Booked", image: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?q=80&w=1000&auto=format&fit=crop" },
+  { title: "Skin + Scalp Wellness", text: "Holistic support for scalp irritation, skin balance, hydration, and internal wellness.", icon: "✨", price: "$125", badge: "Premium", image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?q=80&w=1000&auto=format&fit=crop" },
+  { title: "Herbal Hair Protocol", text: "Personalized herbs, oiling guidance, nutrition support, and monthly progress tracking.", icon: "🌿", price: "$150", badge: "Signature", image: "https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?q=80&w=1000&auto=format&fit=crop" },
+];
+
+const programs = [
+  { title: "Clinical Trichology Training", price: "$499", text: "Professional fundamentals for hair loss, scalp health, consultation flow, and client care." },
+  { title: "Herbal Hair & Skin Course", price: "$349", text: "Learn herbal oils, teas, scalp routines, skin-supporting botanicals, and safe protocols." },
+  { title: "Salon Scalp Workshop", price: "$199", text: "Hands-on service training for salons, stylists, wellness spas, and beauty professionals." },
+];
+
+function scrollTo(id) { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+function Button({ children, className = "", onClick, type = "button" }) { return <button type={type} onClick={onClick} className={`btn ${className}`}>{children}</button>; }
+function Orb({ className, delay = 0 }) { return <motion.div className={`orb ${className}`} animate={{ y: [0, -38, 0], x: [0, 24, 0], scale: [1, 1.18, 1] }} transition={{ duration: 9, delay, repeat: Infinity, ease: "easeInOut" }} />; }
+function MagneticButton({ children, className = "", onClick, variant = "primary", type = "button" }) {
+  const [pos, setPos] = useState({ x: 0, y: 0 });
+  return <motion.button type={type} onClick={onClick} onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setPos({ x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }); }} onMouseLeave={() => setPos({ x: 0, y: 0 })} animate={{ x: pos.x * .08, y: pos.y * .12 }} whileHover={{ scale: 1.045 }} whileTap={{ scale: .96 }} className={`magnetic ${variant} ${className}`}><motion.span className="magnetic-shine" animate={{ x: pos.x, y: pos.y }} />{children}</motion.button>;
+}
+function ShimmerText({ children }) { return <span className="shimmer-text">{children}</span>; }
+function Money({ children }) { return <span className="money">{children}</span>; }
+
+function App() {
+  const [open, setOpen] = useState(false), [scrolled, setScrolled] = useState(false), [cartOpen, setCartOpen] = useState(false), [loginOpen, setLoginOpen] = useState(false), [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [cart, setCart] = useState([]), [query, setQuery] = useState(""), [notice, setNotice] = useState("");
+  const [booking, setBooking] = useState({ name: "", phone: "", service: "Hair & Scalp Analysis", date: "" });
+  const [contact, setContact] = useState({ name: "", email: "", message: "" });
+  const [mouse, setMouse] = useState({ x: -200, y: -200 });
+  const { scrollY } = useScroll();
+  const heroY = useTransform(scrollY, [0, 700], [0, 100]);
+  const heroScale = useTransform(scrollY, [0, 700], [1, .94]);
+
+  useEffect(() => { const onScroll = () => setScrolled(window.scrollY > 18); onScroll(); window.addEventListener("scroll", onScroll); return () => window.removeEventListener("scroll", onScroll); }, []);
+  useEffect(() => { const move = (e) => setMouse({ x: e.clientX, y: e.clientY }); window.addEventListener("mousemove", move); return () => window.removeEventListener("mousemove", move); }, []);
+
+  const filteredProducts = useMemo(() => products.filter(p => (p.title + p.tag).toLowerCase().includes(query.toLowerCase())), [query]);
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const flash = (msg) => { setNotice(msg); setTimeout(() => setNotice(""), 2200); };
+  const addToCart = (p) => { setCart(items => items.find(i => i.id === p.id) ? items.map(i => i.id === p.id ? { ...i, qty: i.qty + 1 } : i) : [...items, { ...p, qty: 1 }]); flash(`${p.title} added to cart`); };
+  const submitBooking = (e) => { e.preventDefault(); flash(`Booking request received: ${booking.service}`); setBooking({ name: "", phone: "", service: "Hair & Scalp Analysis", date: "" }); };
+  const submitContact = (e) => { e.preventDefault(); flash("Message sent successfully"); setContact({ name: "", email: "", message: "" }); };
+
+  return <main>
+    <motion.div className="cursor-dot" animate={{ x: mouse.x - 18, y: mouse.y - 18 }} transition={{ type: "spring", damping: 28, stiffness: 260 }} />
+    <motion.div className="cursor-glow" animate={{ x: mouse.x - 56, y: mouse.y - 56 }} transition={{ type: "spring", damping: 38, stiffness: 120 }} />
+    <div className="bg-base" />
+    <div className="grid-bg" />
+
+    <AnimatePresence>{notice && <motion.div initial={{ opacity: 0, y: -18, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -18 }} className="notice"><span>✓</span>{notice}</motion.div>}</AnimatePresence>
+
+    <header className={scrolled ? "header scrolled" : "header"}>
+      <div className="nav-wrap">
+        <button onClick={() => scrollTo("home")} className="brand"><motion.div whileHover={{ rotate: 12, scale: 1.08 }} className="brand-icon">🌿</motion.div><div><p>Huell Trichology</p><small>Hair · Skin · Training</small></div></button>
+        <nav>{navItems.map(item => <button key={item.id} onClick={() => scrollTo(item.id)}>{item.label}</button>)}</nav>
+        <div className="nav-actions"><Button onClick={() => setLoginOpen(true)} className="btn-light">Login</Button><Button onClick={() => scrollTo("booking")} className="btn-green">Book Online</Button><button onClick={() => setCartOpen(true)} className="cart-btn">🛍️{cart.length > 0 && <span>{cart.length}</span>}</button></div>
+        <button className="mobile-menu" onClick={() => setOpen(!open)}>{open ? "×" : "☰"}</button>
+      </div>
+      {open && <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mobile-panel">{navItems.map(item => <button key={item.id} onClick={() => { scrollTo(item.id); setOpen(false); }}>{item.label}</button>)}<Button onClick={() => setLoginOpen(true)} className="btn-dark">Login</Button><Button onClick={() => setCartOpen(true)} className="btn-green">Cart ({cart.length})</Button></motion.div>}
+    </header>
+
+    <section id="home" className="hero section-pad">
+      <Orb className="orb-green" /><Orb delay={1.5} className="orb-gold" /><Orb delay={.8} className="orb-violet" />
+      <div className="container hero-grid">
+        <motion.div initial={{ opacity: 0, y: 35 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .85 }} className="hero-copy">
+          <motion.div animate={{ boxShadow: ["0 0 0 rgba(0,166,106,0)", "0 0 55px rgba(123,255,191,.45)", "0 0 0 rgba(0,166,106,0)"] }} transition={{ duration: 3, repeat: Infinity }} className="eyebrow">✦ Luxury Hair · Skin · Scalp · Training Experience</motion.div>
+          <h1>A Crown Care Brand <ShimmerText>That Feels Alive.</ShimmerText></h1>
+          <p>Premium service booking, training enrollment, product sales, student login, and payment-ready flow — with colour, motion, and typography strong enough to impress a designer.</p>
+          <div className="hero-actions"><MagneticButton onClick={() => scrollTo("booking")}>Book Consultation <span>→</span></MagneticButton><MagneticButton onClick={() => scrollTo("programs")} variant="glass">View Training</MagneticButton><MagneticButton onClick={() => setLoginOpen(true)} variant="gold">Student Login</MagneticButton></div>
+          <div className="stats">{[["2.5k+", "Happy Clients"], ["360°", "Hair + Skin"], ["24/7", "Book & Buy"]].map(([a,b], i) => <motion.div animate={{ y: [0, i % 2 ? -8 : 8, 0] }} transition={{ duration: 4 + i, repeat: Infinity }} key={b}><strong>{a}</strong><small>{b}</small></motion.div>)}</div>
+        </motion.div>
+        <motion.div style={{ y: heroY, scale: heroScale }} className="hero-visual">
+          <motion.div animate={{ y: [0, -16, 0], rotate: [-2, 2, -2] }} transition={{ duration: 5, repeat: Infinity }} className="float-card left">🔬<b>AI-style Scalp Scan</b><small>Premium analysis</small></motion.div>
+          <motion.div animate={{ y: [0, 16, 0], rotate: [2, -2, 2] }} transition={{ duration: 5.5, repeat: Infinity }} className="float-card right">💳<b>Payment Ready</b><small>Card · PayPal · CashApp</small></motion.div>
+          <div className="hero-img-wrap"><img src="https://images.unsplash.com/photo-1515377905703-c4788e51af15?q=80&w=1200&auto=format&fit=crop" alt="Herbal oils and wellness" /><motion.div animate={{ rotate: [0, 3, 0], y: [0, -14, 0] }} transition={{ duration: 5, repeat: Infinity }} className="premium-tag">US Premium Look</motion.div><div className="live-badge"><div>LIVE<br/>DEMO<br/>READY</div></div></div>
+        </motion.div>
+      </div>
+    </section>
+
+    <section className="trust-strip section-pad-sm"><div className="container strip-grid">{["Stripe-ready checkout", "Student portal concept", "Mobile-first UX", "Premium brand system"].map((x,i)=><motion.div key={x} initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:i*.08}}><span>{["💳","🎓","📱","🎨"][i]}</span>{x}</motion.div>)}</div></section>
+
+    <section id="experience" className="experience section-pad"><Orb className="orb-mid" /><div className="container"><div className="section-head"><p>Signature Experience</p><h2>Colour, motion, trust — all in one flow.</h2></div><div className="feature-grid">{["Glass navigation", "Mouse-magnetic buttons", "Animated text glow", "Booking + buying journey"].map((x,i)=><motion.div key={x} initial={{opacity:0,y:30}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.08}} whileHover={{y:-10, scale:1.03}} className="feature-card"><div>{["💎","🧲","✨","🛒"][i]}</div><h3>{x}</h3><p>Designed to look premium on mobile, tablet, laptop, and large desktop screens.</p></motion.div>)}</div></div></section>
+
+    <section id="about" className="about section-pad"><Orb className="orb-about" /><div className="container about-grid"><motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} className="founder-wrap"><div className="founder-border" /><div className="founder-card"><img src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=1100&auto=format&fit=crop" alt="Board-certified trichology specialist" /><div className="founder-caption"><p>Founder Profile</p><h3>Maurene Adams</h3><span>Certified Trichologist · Herbal Wellness Practitioner</span></div></div><motion.div animate={{ y: [0, -14, 0], rotate: [-2, 2, -2] }} transition={{ duration: 5, repeat: Infinity }} className="years-card"><b>25+ Years</b><small>Beauty & wellness care</small></motion.div></motion.div><div className="about-copy"><p className="kicker">About the Academy</p><h2>The visionary behind <ShimmerText>the science.</ShimmerText></h2><p>Board-certified trichology care built around hair, scalp, skin, herbal wellness, and professional education.</p><p>Every consultation is designed to feel clinical, calm, premium, and personal — from root-cause analysis to custom care planning.</p><div className="mini-grid">{[["🔬","Clinical Scalp Analysis"],["🌿","Herbal Protocols"],["🎓","Training Academy"]].map(([icon,x]) => <motion.div whileHover={{ y: -8, scale: 1.04 }} key={x}><span>{icon}</span><b>{x}</b></motion.div>)}</div><blockquote>“Hair health is whole-body wellness. The website should feel trusted, beautiful, and premium from the first scroll.”</blockquote></div></div></section>
+
+    <section id="services" className="section-pad"><div className="container"><div className="section-title-row"><div><p>Services</p><h2>Book hair, scalp & skin care.</h2></div><span>Service cards now feel premium, animated, and conversion focused.</span></div><div className="service-grid">{services.map((s, i) => <motion.div key={s.title} initial={{ opacity: 0, y: 45 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * .12 }} className="service-card"><div className="service-img"><img src={s.image} alt={s.title} /><span>{s.badge}</span><div>{s.icon}</div></div><div className="card-body"><h3>{s.title}</h3><p>{s.text}</p><strong>{s.price}</strong><MagneticButton onClick={() => { setBooking({ ...booking, service: s.title }); scrollTo("booking"); }} className="full">Book Now</MagneticButton></div></motion.div>)}</div></div></section>
+
+    <section className="transformation section-pad-sm"><div className="container transform-grid"><div className="dark-panel"><p>Before / After</p><h2>Transformation story.</h2><span>A visual section for hair regrowth, scalp healing, skin glow, and client trust. Real images can be uploaded later.</span><div><b>Before</b><b className="gold-pill">After</b></div></div><div className="ba-grid"><motion.div whileHover={{scale:1.03}} className="ba-card"><img src="https://images.unsplash.com/photo-1605980625600-88d39f3d777d?q=80&w=900&auto=format&fit=crop" alt="before scalp concern" /><em>Before</em><strong>Dry scalp · thinning concern · low confidence</strong></motion.div><motion.div whileHover={{scale:1.03}} className="ba-card after"><img src="https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?q=80&w=900&auto=format&fit=crop" alt="after healthy hair" /><em>After</em><strong>Balanced scalp · fuller look · glowing skin</strong></motion.div></div></div></section>
+
+    <section id="programs" className="programs section-pad"><Orb className="orb-program" /><div className="container"><div className="section-head dark"><p>Training Programs</p><h2>Sell courses & workshops.</h2><span>Professional learning products with enroll buttons, cart flow, and student login concept.</span></div><div className="program-grid">{programs.map((p, i) => <motion.div whileHover={{ y: -10, rotate: i === 1 ? 1 : -1 }} key={p.title} className="program-card"><b>0{i + 1}</b><h3>{p.title}</h3><p>{p.text}</p><strong>{p.price}</strong><MagneticButton onClick={() => addToCart({ id: 100 + i, title: p.title, price: Number(p.price.replace("$", "")), tag: "Course", image: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=900&auto=format&fit=crop" })} variant="gold" className="full">Enroll / Buy Training</MagneticButton></motion.div>)}</div></div></section>
+
+    <section id="shop" className="shop section-pad"><div className="container"><div className="shop-head"><div><p>Shop</p><h2>Products that pop.</h2></div><label>🔎<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search hair, skin, herbal..." /></label></div><div className="product-grid">{filteredProducts.map(p => <motion.div key={p.id} whileHover={{ y: -10 }} className="product-card"><div><img src={p.image} alt={p.title} /></div><section><span>{p.tag}</span><h3>{p.title}</h3><strong>${p.price}</strong><MagneticButton onClick={() => addToCart(p)} className="full">Add to Cart</MagneticButton></section></motion.div>)}</div></div></section>
+
+    <section className="brand-system section-pad-sm"><div className="container palette-wrap"><div><p>Brand System</p><h2>Colour palette that feels expensive.</h2><span>Emerald for clinical trust, champagne for luxury, violet for modern beauty, and soft cream for calm wellness.</span></div><div className="palette-grid">{[["Emerald","#063f2c"],["Vital Green","#00c878"],["Champagne","#ffd166"],["Soft Violet","#c7a6ff"]].map(([name,color])=><motion.div whileHover={{y:-8}} key={name}><div style={{background:color}} /><p>{name}</p></motion.div>)}</div></div></section>
+
+    <section id="booking" className="booking section-pad"><div className="container booking-grid"><div><p>Book Online</p><h2>Fast booking form.</h2><span>Later this can connect to admin dashboard, email, Stripe, PayPal, calendar, and SMS notification.</span><div className="payment-tags">{["Card", "PayPal", "CashApp", "Apple Pay"].map(x => <b key={x}>💳 {x}</b>)}</div></div><form onSubmit={submitBooking}><input required value={booking.name} onChange={e => setBooking({ ...booking, name: e.target.value })} placeholder="Full name" /><input required value={booking.phone} onChange={e => setBooking({ ...booking, phone: e.target.value })} placeholder="Phone number" /><select value={booking.service} onChange={e => setBooking({ ...booking, service: e.target.value })}>{services.map(s => <option key={s.title}>{s.title}</option>)}</select><input required type="date" value={booking.date} onChange={e => setBooking({ ...booking, date: e.target.value })} /><Button type="submit" className="btn-green full-btn">Submit Booking</Button></form></div></section>
+
+    <section id="contact" className="contact section-pad"><div className="container contact-grid"><div><div>📅</div><h2>Contact & visit.</h2><p>📍 1070 Mistletoe Rd, Decatur, GA 30033</p><p>☎️ 404-997-0250</p><p>✉️ trichoessencesolutions@gmail.com</p></div><form onSubmit={submitContact}><input required value={contact.name} onChange={e => setContact({ ...contact, name: e.target.value })} placeholder="Name" /><input required type="email" value={contact.email} onChange={e => setContact({ ...contact, email: e.target.value })} placeholder="Email" /><textarea required value={contact.message} onChange={e => setContact({ ...contact, message: e.target.value })} placeholder="Message" rows="5" /><Button type="submit" className="btn-gold full-btn">Send Message</Button></form></div></section>
+
+    <section className="faq section-pad"><div className="container"><div className="section-head"><p>FAQ</p><h2>Common questions</h2></div><div className="faq-list">{["How long does hair treatment take?","Do you offer online consultation?","Are products safe for all skin types?"].map((q,i)=> <motion.div key={i} whileHover={{scale:1.01}}><p>{q}</p><span>Yes — this is demo answer. You can replace with real content later.</span></motion.div>)}</div></div></section>
+
+    <section className="testimonials section-pad-sm"><div className="container"><div className="section-head"><p>Testimonials</p><h2>Client transformations</h2></div><div className="testimonial-grid">{["Hair regrowth success", "Scalp healed in 60 days", "Skin glow transformation"].map((t,i)=><motion.div key={i} whileHover={{y:-10,scale:1.03}}><p>⭐️⭐️⭐️⭐️⭐️</p><b>{t}</b><span>Real client experience showing trust & results.</span></motion.div>)}</div></div></section>
+
+    <section className="designer-notes section-pad-sm"><div className="container notes"><div className="premium-line" /><p>Designer Notes</p><h2><ShimmerText>Emerald · Champagne · Soft Violet</ShimmerText></h2><span>This palette is premium but not loud: clinical trust from emerald, luxury from champagne, and modern beauty energy from violet.</span></div></section>
+
+    <footer>© 2026 Huell Trichology Beauty Academy · Hair · Skin · Herbal Wellness · Training · Privacy · Terms</footer>
+
+    <motion.div initial={{y:100,opacity:0}} animate={{y:0,opacity:1}} className="floating-book"><button onClick={()=>scrollTo("booking")}>Book Now →</button></motion.div>
+
+    <AnimatePresence>{loginOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="modal-bg" onClick={() => setLoginOpen(false)}><motion.form initial={{ scale: .9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: .9, y: 20 }} onSubmit={e => { e.preventDefault(); setLoginOpen(false); flash("Login demo successful"); }} onClick={e => e.stopPropagation()} className="login-modal"><div><h3>Student Login</h3><button type="button" onClick={() => setLoginOpen(false)}>×</button></div><input required placeholder="Email" type="email" /><input required placeholder="Password" type="password" /><Button type="submit" className="btn-green full-btn">Login</Button><p>Demo login for training dashboard preview.</p></motion.form></motion.div>}</AnimatePresence>
+
+    <AnimatePresence>{cartOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="modal-bg side" onClick={() => setCartOpen(false)}><motion.div initial={{ x: 430 }} animate={{ x: 0 }} exit={{ x: 430 }} transition={{ type: "spring", damping: 30 }} onClick={e => e.stopPropagation()} className="cart-panel"><div className="panel-head"><h3>Cart</h3><button onClick={() => setCartOpen(false)}>×</button></div>{cart.length === 0 ? <p>Cart is empty.</p> : <div className="cart-items">{cart.map(item => <div key={item.id} className="cart-item"><img src={item.image} alt="" /><div><h4>{item.title}</h4><p>${item.price} × {item.qty}</p><div><button onClick={() => setCart(cart.map(i => i.id === item.id ? { ...i, qty: Math.max(1, i.qty - 1) } : i))}>−</button><button onClick={() => setCart(cart.map(i => i.id === item.id ? { ...i, qty: i.qty + 1 } : i))}>+</button><button onClick={() => setCart(cart.filter(i => i.id !== item.id))}>Remove</button></div></div></div>)}<strong>Total: ${total}</strong><Button onClick={() => { setCartOpen(false); setCheckoutOpen(true); }} className="btn-green full-btn">Checkout / Payment</Button></div>}</motion.div></motion.div>}</AnimatePresence>
+
+    <AnimatePresence>{checkoutOpen && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="modal-bg" onClick={() => setCheckoutOpen(false)}><motion.div initial={{ scale: .92 }} animate={{ scale: 1 }} exit={{ scale: .92 }} onClick={e => e.stopPropagation()} className="payment-modal"><div><h3>Payment</h3><button onClick={() => setCheckoutOpen(false)}>×</button></div><p>Total: <Money>${total}</Money></p><section>{["Credit Card", "PayPal", "CashApp", "Apple Pay"].map(x => <button key={x} onClick={() => { setCart([]); setCheckoutOpen(false); flash(`${x} payment demo completed`); }}>💳 {x}</button>)}</section><small>This is front-end demo. Real payment needs Stripe/PayPal backend connection.</small></motion.div></motion.div>}</AnimatePresence>
+  </main>;
+}
+
+createRoot(document.getElementById("root")).render(<App />);
